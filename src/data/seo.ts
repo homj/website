@@ -30,7 +30,6 @@ const POSTAL_ADDRESS = {
 const CONTACT_POINT = {
   '@type': 'ContactPoint',
   contactType: 'Business inquiries',
-  email: CONTROLLER.email,
   url: `${SITE.url}/contact/`,
   availableLanguage: ['en', 'de'],
   areaServed: 'Worldwide',
@@ -63,7 +62,6 @@ const PERSON = {
   image: `${SITE.url}/og.png`,
   jobTitle: 'Product Engineer & Tech Lead',
   description: SITE.description,
-  email: 'hello@johanneshomeier.com',
   address: POSTAL_ADDRESS,
   homeLocation: REGENSBURG,
   workLocation: REGENSBURG,
@@ -101,7 +99,6 @@ const ORGANIZATION = {
   url: SITE.url,
   logo: `${SITE.url}/icon-512.png`,
   image: `${SITE.url}/og.png`,
-  email: CONTROLLER.email,
   address: POSTAL_ADDRESS,
   contactPoint: CONTACT_POINT,
   vatID: CONTROLLER.vatId,

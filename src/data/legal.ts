@@ -6,7 +6,9 @@ export const CONTROLLER = {
   postalCode: '93053',
   city: 'Regensburg',
   country: 'Germany',
-  email: 'hello@johanneshomeier.com',
+  // Joined at build time so this (public) source file holds no harvestable
+  // "user@domain" string. The pages only ship it encoded: see components/Email.astro.
+  email: ['hello', 'johanneshomeier.com'].join('@'),
   vatId: 'DE459970906',
 };
 

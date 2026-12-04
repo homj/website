@@ -146,7 +146,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const hasDb = !!dbUrl();
   if (!hasDb && !resendKey) {
     return fail('not_configured', 'Contact is not configured.',
-      'The server is missing its delivery credentials. Email hello@johanneshomeier.com directly.', 500,
+      'The server is missing its delivery credentials. Use the email address on https://johanneshomeier.com/contact/ instead.', 500,
       rateHeaders(limit));
   }
 
