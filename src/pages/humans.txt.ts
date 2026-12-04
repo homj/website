@@ -1,12 +1,13 @@
 import type { APIRoute } from 'astro';
 import { CONTROLLER } from '../data/legal';
+import { SITE } from '../data/seo';
 
 export const GET: APIRoute = () => {
   const body = [
     '/* TEAM */',
     '',
     `Product engineer & tech lead: ${CONTROLLER.name}`,
-    `Contact: ${CONTROLLER.email}`,
+    `Contact: ${SITE.url}/contact/`,
     `Location: ${CONTROLLER.city}, ${CONTROLLER.country}`,
     'GitHub: https://github.com/homj',
     'LinkedIn: https://www.linkedin.com/in/johannes-homeier/',

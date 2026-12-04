@@ -1,5 +1,4 @@
 import type { APIRoute } from 'astro';
-import { CONTROLLER } from '../../data/legal';
 import { SITE } from '../../data/seo';
 
 // RFC 9116. A security.txt whose `Expires` has passed is treated as invalid, and
@@ -15,7 +14,7 @@ export const GET: APIRoute = () => {
   expires.setUTCHours(0, 0, 0, 0);
 
   const body = [
-    `Contact: mailto:${CONTROLLER.email}`,
+    `Contact: ${SITE.url}/contact/`,
     `Expires: ${expires.toISOString()}`,
     'Preferred-Languages: en, de',
     `Canonical: ${SITE.url}/.well-known/security.txt`,

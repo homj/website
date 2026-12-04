@@ -12,7 +12,7 @@
 // does not re-implement Vercel, so it proves the route table, not the platform.
 // The `has` regexes are anchored here; Vercel matching them more loosely would
 // only ever be more permissive, so a pass here is not a false positive.
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const cfg = JSON.parse(readFileSync('.vercel/output/config.json', 'utf8'));
 const STATIC = '.vercel/output/static';
@@ -91,12 +91,28 @@ const checks = [
   ['html miss -> /404.html + 404', (() => { const r = serve('/nope', { accept: HTML }); return r.dest === '/404.html' && r.status === 404; })()],
   ['404 branches send Vary',       ['/nope'].every(p => [MD, HTML].every(a => (serve(p, { accept: a }).headers['vary'] ?? '').includes('Accept')))],
   ['llms.txt unaffected by Accept',serve('/llms.txt', { accept: MD }).dest === '/llms.txt'],
+  ['no plaintext email in output', (() => {
+    // The imprint address must only ship encoded (components/Email.astro):
+    // every plaintext copy in the static output is food for spam harvesters.
+    const legal = readFileSync('src/data/legal.ts', 'utf8');
+    const [, user, domain] = legal.match(/email:\s*\['([^']+)',\s*'([^']+)'\]/) ?? [];
+    if (!user) return false;
+    const email = `${user}@${domain}`;
+    const leaks = readdirSync(STATIC, { recursive: true })
+      .filter(f => /\.(html|md|txt|json|xml|js|webmanifest)$/.test(f))
+      .filter(f => {
+        const text = readFileSync(`${STATIC}/${f}`, 'utf8');
+        return text.includes(email) || new RegExp(`${user}(?:<[^>]*>|&#\\d+;|\\s)*(?:@|&#64;)`).test(text);
+      });
+    if (leaks.length) console.error(`email leaks in: ${leaks.join(', ')}`);
+    return leaks.length === 0;
+  })()],
 ];
 console.log();
 for (const [name, ok] of checks) { if (!ok) bad++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`); }
 console.log();
 if (bad) {
-  console.error(`verify-routes: ${bad} of ${checks.length} checks FAILED - see scripts/vercel-headers.mjs`);
+  console.error(`verify-routes: ${bad} of ${checks.length} checks FAILED - see scripts/vercel-headers.mjs and components/Email.astro`);
   process.exit(1);
 }
 console.log(`verify-routes: all ${checks.length} checks passed`);
