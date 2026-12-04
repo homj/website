@@ -91,6 +91,15 @@ const checks = [
   ['html miss -> /404.html + 404', (() => { const r = serve('/nope', { accept: HTML }); return r.dest === '/404.html' && r.status === 404; })()],
   ['404 branches send Vary',       ['/nope'].every(p => [MD, HTML].every(a => (serve(p, { accept: a }).headers['vary'] ?? '').includes('Accept')))],
   ['llms.txt unaffected by Accept',serve('/llms.txt', { accept: MD }).dest === '/llms.txt'],
+  ['functions on engines.node',    (() => {
+    // The adapter writes a discontinued runtime unless scripts/vercel-runtime.mjs
+    // fixes it, and Vercel only fails that at deploy time.
+    const major = JSON.parse(readFileSync('package.json', 'utf8')).engines.node.split('.')[0];
+    const dir = '.vercel/output/functions';
+    const runtimes = readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.vc-config.json'))
+      .map(f => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')).runtime);
+    return runtimes.length > 0 && runtimes.every(r => r === `nodejs${major}.x`);
+  })()],
   ['no plaintext email in output', (() => {
     // The imprint address must only ship encoded (components/Email.astro):
     // every plaintext copy in the static output is food for spam harvesters.
