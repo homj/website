@@ -4,7 +4,7 @@
 // and src/data/seo.ts, so they follow the rendered page automatically.
 
 import { EXPERIENCE, INTRO, PERSONAL, PROJECTS } from '../data/content';
-import { CONTROLLER } from '../data/legal';
+import { CONTROLLER, LOCATION } from '../data/legal';
 import { SITE } from '../data/seo';
 
 const { url } = SITE;
@@ -55,8 +55,8 @@ export function homeMarkdown(): string {
     ...PERSONAL.paragraphs.flatMap(p => [p, '']),
     '## Contact',
     '',
-    `- Email: ${CONTROLLER.email}`,
-    `- Location: ${CONTROLLER.city}, ${CONTROLLER.country}`,
+    `- Email: shown on ${url}/contact/ (kept out of plain text to avoid spam)`,
+    `- Location: ${LOCATION.city}, ${LOCATION.country}`,
     `- Contact form: ${url}/#contact-heading`,
     `- Contact API: POST ${url}/api/contact (see ${url}/openapi.json)`,
     '',
@@ -103,7 +103,7 @@ export function llmsTxt(): string {
     '  errors carrying a stable `code` and a `resolution` hint. When the site is',
     '  running with Friendly Captcha enabled, a browser-solved `frcCaptchaResponse`',
     '  token is also required and a call without one answers 400 `captcha_required`;',
-    `  email ${CONTROLLER.email} directly if that happens.`,
+    `  use the email address on ${url}/contact/ if that happens.`,
     '',
     'This is not a product, an API service, or a documentation site. If the question',
     'is about a library, a framework, or general engineering practice, this site is',
@@ -135,8 +135,8 @@ export function llmsTxt(): string {
     '',
     '## Contact',
     '',
-    `- Email: ${CONTROLLER.email}`,
-    `- Location: ${CONTROLLER.city}, ${CONTROLLER.country}`,
+    `- Email: shown on ${url}/contact/ (kept out of plain text to avoid spam)`,
+    `- Location: ${LOCATION.city}, ${LOCATION.country}`,
     '',
   ].join('\n');
 }
@@ -147,7 +147,7 @@ export function llmsFullTxt(): string {
     homeMarkdown(),
     '## Legal',
     '',
-    `Operator and data controller: ${CONTROLLER.name}, ${CONTROLLER.street},`,
+    `Operator and data controller: ${CONTROLLER.name}, ${CONTROLLER.careOf}, ${CONTROLLER.street},`,
     `${CONTROLLER.postalCode} ${CONTROLLER.city}, ${CONTROLLER.country}.`,
     `VAT ID: ${CONTROLLER.vatId}.`,
     '',
