@@ -4,7 +4,7 @@
 // and src/data/seo.ts, so they follow the rendered page automatically.
 
 import { EXPERIENCE, INTRO, PERSONAL, PROJECTS } from '../data/content';
-import { CONTROLLER } from '../data/legal';
+import { CONTROLLER, LOCATION } from '../data/legal';
 import { SITE } from '../data/seo';
 
 const { url } = SITE;
@@ -56,7 +56,7 @@ export function homeMarkdown(): string {
     '## Contact',
     '',
     `- Email: shown on ${url}/contact/ (kept out of plain text to avoid spam)`,
-    `- Location: ${CONTROLLER.city}, ${CONTROLLER.country}`,
+    `- Location: ${LOCATION.city}, ${LOCATION.country}`,
     `- Contact form: ${url}/#contact-heading`,
     `- Contact API: POST ${url}/api/contact (see ${url}/openapi.json)`,
     '',
@@ -136,7 +136,7 @@ export function llmsTxt(): string {
     '## Contact',
     '',
     `- Email: shown on ${url}/contact/ (kept out of plain text to avoid spam)`,
-    `- Location: ${CONTROLLER.city}, ${CONTROLLER.country}`,
+    `- Location: ${LOCATION.city}, ${LOCATION.country}`,
     '',
   ].join('\n');
 }
@@ -147,7 +147,7 @@ export function llmsFullTxt(): string {
     homeMarkdown(),
     '## Legal',
     '',
-    `Operator and data controller: ${CONTROLLER.name}, ${CONTROLLER.street},`,
+    `Operator and data controller: ${CONTROLLER.name}, ${CONTROLLER.careOf}, ${CONTROLLER.street},`,
     `${CONTROLLER.postalCode} ${CONTROLLER.city}, ${CONTROLLER.country}.`,
     `VAT ID: ${CONTROLLER.vatId}.`,
     '',
