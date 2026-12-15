@@ -56,7 +56,7 @@ export function homeMarkdown(): string {
     '## Contact',
     '',
     `- Email: ${CONTROLLER.email}`,
-    `- Location: ${CONTROLLER.city}, ${CONTROLLER.country}`,
+    `- Location: ${CONTROLLER.location}, ${CONTROLLER.country}`,
     `- Contact form: ${url}/#contact-heading`,
     `- Contact API: POST ${url}/api/contact (see ${url}/openapi.json)`,
     '',
@@ -136,7 +136,7 @@ export function llmsTxt(): string {
     '## Contact',
     '',
     `- Email: ${CONTROLLER.email}`,
-    `- Location: ${CONTROLLER.city}, ${CONTROLLER.country}`,
+    `- Location: ${CONTROLLER.location}, ${CONTROLLER.country}`,
     '',
   ].join('\n');
 }
@@ -147,7 +147,8 @@ export function llmsFullTxt(): string {
     homeMarkdown(),
     '## Legal',
     '',
-    `Operator and data controller: ${CONTROLLER.name}, ${CONTROLLER.street},`,
+    `Operator and data controller: ${CONTROLLER.name}, ${CONTROLLER.careOf},`,
+    `${CONTROLLER.street},`,
     `${CONTROLLER.postalCode} ${CONTROLLER.city}, ${CONTROLLER.country}.`,
     `VAT ID: ${CONTROLLER.vatId}.`,
     '',

@@ -21,7 +21,7 @@ export const SAME_AS = [
 
 const POSTAL_ADDRESS = {
   '@type': 'PostalAddress',
-  streetAddress: CONTROLLER.street,
+  streetAddress: `${CONTROLLER.careOf}, ${CONTROLLER.street}`,
   postalCode: CONTROLLER.postalCode,
   addressLocality: CONTROLLER.city,
   addressCountry: 'DE',
