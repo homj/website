@@ -7,7 +7,7 @@ export const GET: APIRoute = () => {
     '',
     `Product engineer & tech lead: ${CONTROLLER.name}`,
     `Contact: ${CONTROLLER.email}`,
-    `Location: ${CONTROLLER.city}, ${CONTROLLER.country}`,
+    `Location: ${CONTROLLER.location}, ${CONTROLLER.country}`,
     'GitHub: https://github.com/homj',
     'LinkedIn: https://www.linkedin.com/in/johannes-homeier/',
     '',
