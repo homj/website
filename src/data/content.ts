@@ -16,7 +16,12 @@ export interface Project {
 
 export const PROJECTS: Project[] = [
   {
-    title: 'Elterngeld Kompass (🇩🇪 + Invite only)',
+    title: 'poool',
+    desc: 'Find a time together without the back and forth.',
+    href: 'https://poool.party',
+  },
+  {
+    title: 'Elterngeld Kompass',
     desc: 'Financial insights for becoming parents.',
     href: 'https://elterngeld-kompass.de',
   },
