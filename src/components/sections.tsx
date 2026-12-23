@@ -1,4 +1,5 @@
 import React from 'react';
+import type { WidgetHandle } from '@friendlycaptcha/sdk';
 import { EXPERIENCE, PERSONAL, PROJECTS } from '../data/content';
 import { ExpRow, Icon, ProjRow, RowList, SOCIALS } from './ui';
 
@@ -261,15 +262,17 @@ export function Contact() {
 
   const CAPTCHA_WAIT = 'Hang on, finishing the bot check...';
   const CAPTCHA_FAILED = 'The bot check could not load. Please reload the page and try again.';
+  const UNCONFIRMED = 'Could not confirm that your note arrived. You can send it again to be sure.';
 
   const emailRef = React.useRef<HTMLInputElement>(null);
   const captchaRef = React.useRef<HTMLDivElement>(null);
+  const widgetRef = React.useRef<WidgetHandle | null>(null);
+  const solvedRef = React.useRef(false);
 
   // Mount the Friendly Captcha widget once the extra fields are revealed.
   // Loaded lazily so the SDK never runs during server-side rendering.
   React.useEffect(() => {
     if (!revealed || !FRC_SITEKEY || !captchaRef.current) return;
-    let widget: { destroy(): void } | undefined;
     let cancelled = false;
     import('@friendlycaptcha/sdk')
       .then(({ FriendlyCaptchaSDK }) => {
@@ -280,15 +283,16 @@ export function Contact() {
           sitekey: FRC_SITEKEY,
           startMode: 'auto',
         });
-        widget = w;
-        w.addEventListener('frc:widget.complete', e => { setCaptcha(e.detail.response); setCaptchaFailed(false); });
+        widgetRef.current = w;
+        w.addEventListener('frc:widget.complete', e => { solvedRef.current = true; setCaptcha(e.detail.response); setCaptchaFailed(false); });
         w.addEventListener('frc:widget.error', () => { setCaptcha(''); setCaptchaFailed(true); });
         w.addEventListener('frc:widget.expire', () => setCaptcha(''));
+        w.addEventListener('frc:widget.reset', () => { setCaptcha(''); setCaptchaFailed(false); });
       })
       // The SDK chunk itself failed to load (offline / blocked). Surface it so
       // the user isn't stuck staring at a "finishing the bot check" message.
       .catch(() => { if (!cancelled) setCaptchaFailed(true); });
-    return () => { cancelled = true; widget?.destroy(); };
+    return () => { cancelled = true; widgetRef.current?.destroy(); widgetRef.current = null; };
   }, [revealed]);
 
   // Reveal the optional reply-to field (and captcha) below the textarea.
@@ -303,7 +307,13 @@ export function Contact() {
     const trimmed = note.trim();
     if (!trimmed || sending) return;
     if (FRC_SITEKEY && !captcha) {
-      setError(captchaFailed ? CAPTCHA_FAILED : CAPTCHA_WAIT);
+      // An expired widget sits idle, and one that worked before can error while
+      // offline: restart both. One that never worked may not have loaded at all,
+      // so waiting for it could last forever.
+      const state = widgetRef.current?.getState();
+      const restart = state === 'expired' || (state === 'error' && solvedRef.current);
+      if (restart) widgetRef.current?.reset();
+      setError(captchaFailed && !restart ? CAPTCHA_FAILED : CAPTCHA_WAIT);
       return;
     }
     setSending(true);
@@ -317,24 +327,29 @@ export function Contact() {
           email: email.trim() || undefined,
           frcCaptchaResponse: captcha || undefined,
         }),
-      });
+      }).catch(() => { throw new Error(UNCONFIRMED); });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        throw new Error(data?.error ?? 'Something went wrong.');
+        // A 5xx without the API's own body comes from the platform (e.g. a
+        // timeout), which can happen after the note was already delivered.
+        throw new Error(data?.error ?? (res.status >= 500 ? UNCONFIRMED : 'Something went wrong.'));
       }
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');
+      // Tokens are single-use and the server may have spent this one, so a retry
+      // needs a fresh one. In 'auto' start mode a reset also starts solving again.
+      widgetRef.current?.reset();
     } finally {
       setSending(false);
     }
   };
 
-  // Keep the captcha wait message from lingering: once the token resolves,
-  // clear it; if the widget errored, swap it for the failure note. Never
+  // Keep the captcha messages from lingering: once the token resolves,
+  // clear them; if the widget errored, swap it for the failure note. Never
   // auto-sends - the visitor stays in control and clicks Send when ready.
   React.useEffect(() => {
-    if (captcha) setError(prev => (prev === CAPTCHA_WAIT ? '' : prev));
+    if (captcha) setError(prev => (prev === CAPTCHA_WAIT || prev === CAPTCHA_FAILED ? '' : prev));
     else if (captchaFailed) setError(prev => (prev === CAPTCHA_WAIT ? CAPTCHA_FAILED : prev));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [captcha, captchaFailed]);
@@ -379,7 +394,9 @@ export function Contact() {
                 type={revealed ? 'submit' : 'button'}
                 className="note-send"
                 disabled={sending || !note.trim()}
-                onClick={revealed ? undefined : reveal}>
+                // Revealing turns this into a submit button during its own click;
+                // without preventDefault the browser would then submit the form.
+                onClick={revealed ? undefined : e => { e.preventDefault(); reveal(); }}>
                 {sending ? 'Sending…' : revealed ? 'Send' : 'Continue'}
               </button>
               {error && <span className="note-hint" role="alert">{error}</span>}
