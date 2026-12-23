@@ -262,11 +262,12 @@ export function Contact() {
 
   const CAPTCHA_WAIT = 'Hang on, finishing the bot check...';
   const CAPTCHA_FAILED = 'The bot check could not load. Please reload the page and try again.';
-  const CONNECTION_LOST = 'The connection dropped, so your note may already have arrived. You can send it again to be sure.';
+  const UNCONFIRMED = 'Could not confirm that your note arrived. You can send it again to be sure.';
 
   const emailRef = React.useRef<HTMLInputElement>(null);
   const captchaRef = React.useRef<HTMLDivElement>(null);
   const widgetRef = React.useRef<WidgetHandle | null>(null);
+  const solvedRef = React.useRef(false);
 
   // Mount the Friendly Captcha widget once the extra fields are revealed.
   // Loaded lazily so the SDK never runs during server-side rendering.
@@ -283,7 +284,7 @@ export function Contact() {
           startMode: 'auto',
         });
         widgetRef.current = w;
-        w.addEventListener('frc:widget.complete', e => { setCaptcha(e.detail.response); setCaptchaFailed(false); });
+        w.addEventListener('frc:widget.complete', e => { solvedRef.current = true; setCaptcha(e.detail.response); setCaptchaFailed(false); });
         w.addEventListener('frc:widget.error', () => { setCaptcha(''); setCaptchaFailed(true); });
         w.addEventListener('frc:widget.expire', () => setCaptcha(''));
         w.addEventListener('frc:widget.reset', () => { setCaptcha(''); setCaptchaFailed(false); });
@@ -306,9 +307,13 @@ export function Contact() {
     const trimmed = note.trim();
     if (!trimmed || sending) return;
     if (FRC_SITEKEY && !captcha) {
-      // An expired widget sits idle, so restart it before asking the visitor to wait.
-      if (widgetRef.current?.getState() === 'expired') widgetRef.current.reset();
-      setError(captchaFailed ? CAPTCHA_FAILED : CAPTCHA_WAIT);
+      // An expired widget sits idle, and one that worked before can error while
+      // offline: restart both. One that never worked may not have loaded at all,
+      // so waiting for it could last forever.
+      const state = widgetRef.current?.getState();
+      const restart = state === 'expired' || (state === 'error' && solvedRef.current);
+      if (restart) widgetRef.current?.reset();
+      setError(captchaFailed && !restart ? CAPTCHA_FAILED : CAPTCHA_WAIT);
       return;
     }
     setSending(true);
@@ -322,10 +327,12 @@ export function Contact() {
           email: email.trim() || undefined,
           frcCaptchaResponse: captcha || undefined,
         }),
-      }).catch(() => { throw new Error(CONNECTION_LOST); });
+      }).catch(() => { throw new Error(UNCONFIRMED); });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        throw new Error(data?.error ?? 'Something went wrong.');
+        // A 5xx without the API's own body comes from the platform (e.g. a
+        // timeout), which can happen after the note was already delivered.
+        throw new Error(data?.error ?? (res.status >= 500 ? UNCONFIRMED : 'Something went wrong.'));
       }
       setSent(true);
     } catch (err) {

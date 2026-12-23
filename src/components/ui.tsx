@@ -191,8 +191,10 @@ export function RowList({ children }: RowListProps) {
 
   // Bound to both onMouseOver and onFocus, so it takes the common base type.
   // Only e.target is read, which SyntheticEvent already provides.
-  const move = (e: React.SyntheticEvent) => {
-    const hit = (e.target as HTMLElement).closest('.exp, .rrow') as HTMLElement | null;
+  const move = (e: React.SyntheticEvent) => highlight(e.target as HTMLElement);
+
+  const highlight = (target: HTMLElement) => {
+    const hit = target.closest('.exp, .rrow') as HTMLElement | null;
     if (!hit || !ref.current || !ref.current.contains(hit)) return;
     const item = (hit.closest('.exp') as HTMLElement | null) || hit;
     curRef.current = item;
@@ -225,12 +227,14 @@ export function RowList({ children }: RowListProps) {
     release();
   };
 
-  // Focus left the list (e.g. tabbing out): drop the highlight, unless the
-  // pointer is still over the list and keeps it alive.
+  // Focus left the list (e.g. tabbing out): hand the highlight back to the row
+  // under the pointer, or drop it if there is none.
   const blur = (e: React.FocusEvent) => {
     const list = ref.current;
-    if (!list || list.contains(e.relatedTarget) || list.matches(':hover')) return;
-    leave();
+    if (!list || list.contains(e.relatedTarget)) return;
+    const hovered = list.querySelector<HTMLElement>('.exp:hover, .rrow:hover');
+    if (hovered) highlight(hovered);
+    else leave();
   };
 
   React.useEffect(() => {
