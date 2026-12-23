@@ -394,7 +394,9 @@ export function Contact() {
                 type={revealed ? 'submit' : 'button'}
                 className="note-send"
                 disabled={sending || !note.trim()}
-                onClick={revealed ? undefined : reveal}>
+                // Revealing turns this into a submit button during its own click;
+                // without preventDefault the browser would then submit the form.
+                onClick={revealed ? undefined : e => { e.preventDefault(); reveal(); }}>
                 {sending ? 'Sending…' : revealed ? 'Send' : 'Continue'}
               </button>
               {error && <span className="note-hint" role="alert">{error}</span>}
