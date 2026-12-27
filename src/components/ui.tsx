@@ -81,6 +81,16 @@ export function useTheme() {
     }
   }, [theme]);
 
+  // Follow a choice made in another tab. The event never fires in the tab that
+  // wrote the value; a null key means the whole storage was cleared.
+  React.useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'jh-theme' || e.key === null) setTheme(e.newValue || 'auto');
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const choose = React.useCallback((t: string) => {
     localStorage.setItem('jh-theme', t);
     setTheme(t);
@@ -181,8 +191,10 @@ export function RowList({ children }: RowListProps) {
 
   // Bound to both onMouseOver and onFocus, so it takes the common base type.
   // Only e.target is read, which SyntheticEvent already provides.
-  const move = (e: React.SyntheticEvent) => {
-    const hit = (e.target as HTMLElement).closest('.exp, .rrow') as HTMLElement | null;
+  const move = (e: React.SyntheticEvent) => highlight(e.target as HTMLElement);
+
+  const highlight = (target: HTMLElement) => {
+    const hit = target.closest('.exp, .rrow') as HTMLElement | null;
     if (!hit || !ref.current || !ref.current.contains(hit)) return;
     const item = (hit.closest('.exp') as HTMLElement | null) || hit;
     curRef.current = item;
@@ -215,6 +227,16 @@ export function RowList({ children }: RowListProps) {
     release();
   };
 
+  // Focus left the list (e.g. tabbing out): hand the highlight back to the row
+  // under the pointer, or drop it if there is none.
+  const blur = (e: React.FocusEvent) => {
+    const list = ref.current;
+    if (!list || list.contains(e.relatedTarget)) return;
+    const hovered = list.querySelector<HTMLElement>('.exp:hover, .rrow:hover');
+    if (hovered) highlight(hovered);
+    else leave();
+  };
+
   React.useEffect(() => {
     document.addEventListener('mouseup', release);
     return () => document.removeEventListener('mouseup', release);
@@ -236,7 +258,7 @@ export function RowList({ children }: RowListProps) {
 
   return (
     <div className="rows" ref={ref}
-      onMouseOver={move} onFocus={move}
+      onMouseOver={move} onFocus={move} onBlur={blur}
       onMouseDown={press} onMouseLeave={leave}>
       <div className="rows-hl" ref={hlRef} aria-hidden="true" />
       {children}
